@@ -1,6 +1,5 @@
-import React, { useEffect, useState } from "react";
+import React from "react";
 import { makeStyles } from "tss-react/mui";
-import { fetchTrendingCoins } from "../../Config/api";
 import useCryptoStore from "../../Store/CryptoStore";
 import AliceCarousel from "react-alice-carousel";
 import { numberWithCommas } from "../../Config/format";
@@ -35,22 +34,10 @@ const useStyles = makeStyles()(() => {
 });
 
 const Carousel = () => {
-  const [trending, setTrending] = useState([]);
   const { classes } = useStyles();
-
-  const { currency } = useCryptoStore();
-  const { symbol } = useCryptoStore();
-
-  useEffect(() => {
-    let active = true;
-    setTrending([]);
-    fetchTrendingCoins(currency).then(data => {
-      if (active) setTrending(data);
-    }).catch(() => {});
-    return () => { active = false; };
-  }, [currency]);
-
-  const items = trending.map((coin) => {
+  const { coins, symbol } = useCryptoStore();
+  const leadingCoins = coins.slice(0, 10);
+  const items = leadingCoins.map((coin) => {
     const profit = coin?.price_change_percentage_24h >= 0;
 
     return (

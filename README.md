@@ -1,10 +1,10 @@
 # Crypto Tracker
 
-A modern cryptocurrency tracking application built with React, featuring real-time price data, user authentication, watchlists, and interactive charts.
+A modern cryptocurrency tracking application built with React, featuring periodically refreshed market prices, user authentication, watchlists, and interactive charts.
 
 ## 🚀 Features
 
-- **Real-time Crypto Data**: Live cryptocurrency prices and market data from CoinGecko API
+- **Market Snapshots**: CoinGecko prices and market data refreshed every minute while the dashboard is visible and online
 - **User Authentication**: Secure login/signup with Supabase authentication
 - **Watchlist Management**: Add/remove cryptocurrencies to your personal watchlist with persistent storage
 - **Interactive Charts**: Visualize price trends with Chart.js and multiple timeframes
@@ -12,7 +12,7 @@ A modern cryptocurrency tracking application built with React, featuring real-ti
 - **Search & Filter**: Find cryptocurrencies quickly with real-time search functionality
 - **Detailed Coin Pages**: Comprehensive information including market data, charts, and descriptions
 - **Alert System**: User-friendly notifications for actions and errors
-- **Carousel Banner**: Dynamic banner with trending cryptocurrencies
+- **Carousel Banner**: Banner of leading coins from the same market snapshot
 
 ## 🛠️ Tech Stack
 
@@ -31,7 +31,7 @@ The app will be available at `https://crypto-omega-topaz.vercel.app/`
 ## 🎯 Usage
 
 ### Home Page
-- View trending cryptocurrencies in the banner carousel
+- View leading cryptocurrencies by market cap in the banner carousel
 - Browse all available cryptocurrencies in a paginated table
 - Search for specific coins using the search bar
 - Add coins to your watchlist (requires authentication)
@@ -68,7 +68,7 @@ src/
 │   │   └── UserSidebar.jsx # User profile sidebar
 │   ├── Banner/             # Banner and carousel components
 │   │   ├── Banner.jsx      # Main banner component
-│   │   └── Carousel.jsx    # Carousel for trending coins
+│   │   └── Carousel.jsx    # Carousel for leading market-cap coins
 │   ├── CoinInfo.jsx        # Individual coin information display
 │   ├── CoinsTable.jsx      # Table displaying all cryptocurrencies
 │   ├── Header.jsx          # Main navigation header
@@ -112,11 +112,11 @@ src/
 - **Protected Features**: Watchlist and user-specific data require authentication
 - **Auth State**: Global auth state management with Zustand
 
-### Real-time Data Integration
+### Market Data Integration
 - **CoinGecko API**: Fetches live cryptocurrency data
-- **Price Updates**: Real-time price information and market data
+- **Price Updates**: One shared market request per minute per active tab, not tick-by-tick streaming
 - **Market Metrics**: Market cap, volume, price change percentages
-- **Trending Coins**: Dynamic trending cryptocurrency data
+- **Leading Coins**: Shares the table snapshot, with no separate banner request
 
 ### Interactive Charts
 - **Chart.js Integration**: Professional chart visualization
@@ -165,7 +165,7 @@ For a fresh Supabase project, apply `supabase/schema.sql` once in the SQL editor
 ### Local setup
 Run `npm ci`, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in a local `.env` file, then run `npm run dev`. Only the public anon/publishable key belongs in the browser. Never put a service-role or private API key in a VITE variable.
 
-Market requests use CoinGecko's unauthenticated public endpoints and are subject to availability and rate limits. If a key is required for your production workload, keep it behind a server-side proxy rather than embedding it in the client.
+Market requests use CoinGecko's unauthenticated public endpoints and are subject to availability and IP-based rate limits. The dashboard caches snapshots by currency in memory, pauses polling when hidden, offline, or on a detail page, retains the last snapshot on failure, and backs off for HTTP 429. Currency changes are serialized and throttled; chart and detail requests remain on demand. If a key is required for your production workload, keep it behind a server-side proxy rather than embedding it in the client.
 
 ## 🚨 Troubleshooting
 
@@ -183,7 +183,7 @@ Market requests use CoinGecko's unauthenticated public endpoints and are subject
 
 3. **API Rate Limiting**
    - CoinGecko has rate limits for free tier
-   - Implement caching if needed
+   - The dashboard already caches market snapshots and backs off after rate limits
    - Consider upgrading to paid API plan
 
 4. **Build Errors**

@@ -1,11 +1,20 @@
 import { create } from 'zustand';
 import { fetchCoinList } from '../Config/api';
+import { createMarketFeed } from '../Config/marketFeed';
 import supabase from '../Config/SupabaseClient';
+
+const marketFeed = createMarketFeed({
+  request: fetchCoinList,
+  onState: (snapshot) => useCryptoStore.setState(snapshot),
+});
 
 const useCryptoStore = create((set, get) => ({
   coins: [],
   loading: false,
   marketError: false,
+  marketStatus: 'waiting',
+  marketUpdatedAt: null,
+  marketChanges: {},
   watchlistBusy: false,
   watchlistReady: false,
   currency: 'INR',
@@ -27,20 +36,13 @@ const useCryptoStore = create((set, get) => ({
       currency === 'USD' ? '$' :
       currency === 'EUR' ? '€' :
       get().symbol;
-    set({ currency, symbol });
-  },
-
-  fetchCoins: async () => {
-    const { currency } = get();
-    set({ loading: true, marketError: false, coins: [] });
-    try {
-      const data = await fetchCoinList(currency);
-      if (get().currency === currency) set({ coins: data, loading: false });
-    } catch (error) {
-      console.error("Error fetching coins:", error);
-      if (get().currency === currency) set({ loading: false, marketError: true });
+    if (currency !== get().currency) {
+      set({ currency, symbol, coins: [], marketUpdatedAt: null, marketChanges: {}, marketError: false, marketStatus: "waiting", loading: false });
+      marketFeed.setView({ currency });
     }
   },
+
+  setMarketView: (view) => marketFeed.setView(view),
 
   fetchWatchlist: async () => {
     const userId = get().user?.id;

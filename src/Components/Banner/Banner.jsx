@@ -45,7 +45,7 @@ const Banner = () => {
               Crypto Tracker
             </Typography>
             <Typography variant="subtitle2" style={{color: "darkgrey", textTransform: "capitalize"}}>
-              Get all the Info regarding your favorite Crypto Currency
+              Top cryptocurrencies by market cap
             </Typography>
           </div>
           <Carousel/>

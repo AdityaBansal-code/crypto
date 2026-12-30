@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Container,
@@ -40,13 +40,9 @@ const CoinsTable = () => {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
-  const { currency, symbol, coins, loading, marketError, fetchCoins } = useCryptoStore();
+  const { symbol, coins, loading, marketStatus, marketUpdatedAt, marketChanges } = useCryptoStore();
   const navigate = useNavigate();
   const { classes } = useStyles();
-
-  useEffect(() => {
-    fetchCoins();
-  }, [currency, fetchCoins]);
 
   const darkTheme = createTheme({
     palette: {
@@ -66,8 +62,20 @@ const CoinsTable = () => {
   };
 
   const filteredCoins = handleSearch();
-  const paginatedCoins = filteredCoins.slice((page - 1) * 10, page * 10);
+  const pageCount = Math.max(1, Math.ceil(filteredCoins.length / 10));
+  const visiblePage = Math.min(page, pageCount);
+  const paginatedCoins = filteredCoins.slice((visiblePage - 1) * 10, visiblePage * 10);
 
+  const statusText = {
+    loading: "Refreshing market data",
+    ready: "Snapshot refreshed every minute",
+    waiting: "Waiting for market data",
+    paused: "Updates paused while this tab is hidden",
+    offline: "Offline. Updates paused",
+    limited: "Rate limited. Retrying when available",
+    error: "Market refresh failed. Retrying shortly",
+  }[marketStatus] ?? "Waiting for market data";
+  const noSnapshot = marketUpdatedAt === null;
   return (
     <ThemeProvider theme={darkTheme}>
       <Container style={{ textAlign: "center" }}>
@@ -78,6 +86,18 @@ const CoinsTable = () => {
           Crypto Currencies Prices by Market Cap
         </Typography>
 
+        <Box sx={{ mb: 2, display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 1.25, alignItems: "center" }}>
+          <Typography role="status" variant="caption" sx={{ color: "#b7bdc5" }}>
+            {statusText}
+            {marketUpdatedAt !== null && (
+              <> · Last checked {new Date(marketUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</>
+            )}
+            {!noSnapshot && ["offline", "paused", "limited", "error"].includes(marketStatus) && " · Showing last snapshot"}
+          </Typography>
+          <Typography variant="caption" sx={{ color: "#a9a9a9" }}>
+            CoinGecko · 60-second polling, not tick-by-tick
+          </Typography>
+        </Box>
         <TextField
           label="Search For a Crypto Currency.."
           variant="outlined"
@@ -90,12 +110,12 @@ const CoinsTable = () => {
 
         <Box sx={{ overflowX: "auto" }}>
           <TableContainer component={Paper}>
-            {loading ? (
-              <LinearProgress style={{ backgroundColor: "gold" }} />
-            ) : marketError ? (
-              <Typography role="alert" sx={{ p: 3 }}>Market data unavailable. Please try again later.</Typography>
-            ) : (
-              <Table aria-label="simple table">
+            {loading && <LinearProgress aria-label="Refreshing market data" style={{ backgroundColor: "gold" }} />}
+            {noSnapshot ? (
+              !loading && <Typography role="alert" sx={{ p: 3 }}>
+                {marketStatus === "offline" ? "You are offline." : marketStatus === "limited" || marketStatus === "error" ? "Market data unavailable. Please try again later." : "Waiting for market data."}
+              </Typography>
+            ) : (              <Table aria-label="simple table">
                 <TableHead style={{ backgroundColor: "#EEBC1D" }}>
                   <TableRow>
                     {["Coin", "Price", "24h Change", "Market Cap"].map((head) => (
@@ -161,6 +181,12 @@ const CoinsTable = () => {
 
                         <TableCell align="right">
                           {symbol} {numberWithCommas(row.current_price?.toFixed(2))}
+                          {marketChanges[row.id] && (
+                            <Box component="span" title={marketChanges[row.id] === "up" ? "Price increased since last snapshot" : "Price decreased since last snapshot"}
+                              sx={{ ml: 0.75, fontSize: "0.75rem", color: marketChanges[row.id] === "up" ? "#5dd6a0" : "#ff9a95" }}>
+                              {marketChanges[row.id] === "up" ? "↑" : "↓"}
+                            </Box>
+                          )}
                         </TableCell>
 
                         <TableCell
@@ -188,8 +214,8 @@ const CoinsTable = () => {
         </Box>
 
         <Pagination
-          count={Math.ceil(filteredCoins.length / 10)}
-          page={page}
+          count={pageCount}
+          page={visiblePage}
           onChange={(_, value) => {
             setPage(value);
             window.scrollTo({ top: 450, behavior: "smooth" });
