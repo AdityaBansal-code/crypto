@@ -24,18 +24,16 @@ A modern cryptocurrency tracking application built with React, featuring real-ti
 - **Routing**: React Router DOM (client-side routing)
 - **HTTP Client**: Axios (API requests)
 - **Carousel**: React Alice Carousel (banner slideshow)
-- **HTML Parsing**: html-react-parser (for rendering HTML content)
 
 
-The app will be available at `https://crypto-omega-topaz.vercel.app/3`
+The app will be available at `https://crypto-omega-topaz.vercel.app/`
 
 ## 🎯 Usage
 
 ### Home Page
 - View trending cryptocurrencies in the banner carousel
-- Browse all available cryptocurrencies in a sortable table
+- Browse all available cryptocurrencies in a paginated table
 - Search for specific coins using the search bar
-- Filter coins by various criteria
 - Add coins to your watchlist (requires authentication)
 
 ### Coin Details Page
@@ -55,7 +53,7 @@ The app will be available at `https://crypto-omega-topaz.vercel.app/3`
 - Add/remove cryptocurrencies to your personal watchlist
 - Persistent storage across sessions
 - Quick access to your favorite coins
-- Real-time price updates for watchlisted coins
+- Prices from the currently loaded market data
 
 ## 📁 Project Structure
 
@@ -128,7 +126,7 @@ src/
 
 ### Watchlist Management
 - **Supabase Database**: Persistent storage of user watchlists
-- **Real-time Sync**: Automatic synchronization across sessions
+- **Persistence**: Watchlists are loaded on sign-in and stored per account
 - **Add/Remove**: Easy management of watchlisted coins
 - **Quick Access**: Dedicated section for watchlisted cryptocurrencies
 
@@ -159,10 +157,15 @@ The app integrates with:
 - `created_at` - Account creation timestamp
 
 ### Watchlist Table
-- `id` - Watchlist entry ID
-- `user_id` - Reference to user
-- `coin_id` - Cryptocurrency identifier
-- `created_at` - Entry creation timestamp
+- `user_id`: primary key referencing Supabase Auth users.
+- `coin_ids`: array of CoinGecko identifiers.
+
+For a fresh Supabase project, apply `supabase/schema.sql` once in the SQL editor. Row-level security restricts reads and writes to the signed-in owner. Verify an existing project's schema and policies before any migration; do not overwrite existing watchlists.
+
+### Local setup
+Run `npm ci`, set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in a local `.env` file, then run `npm run dev`. Only the public anon/publishable key belongs in the browser. Never put a service-role or private API key in a VITE variable.
+
+Market requests use CoinGecko's unauthenticated public endpoints and are subject to availability and rate limits. If a key is required for your production workload, keep it behind a server-side proxy rather than embedding it in the client.
 
 ## 🚨 Troubleshooting
 

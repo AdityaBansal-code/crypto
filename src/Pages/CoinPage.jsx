@@ -1,14 +1,11 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import useCryptoStore from "../Store/CryptoStore";
 import CoinInfo from "../Components/CoinInfo";
 import { makeStyles } from "tss-react/mui";
-import axios from "axios";
 import { LinearProgress, Typography, Button } from "@mui/material";
-import parse from "html-react-parser";
 import { fetchSingleCoin } from "../Config/api";
-import { numberWithCommas } from "../Components/Banner/Carousel";
-import supabase from "../Config/SupabaseClient";
+import { numberWithCommas } from "../Config/format";
 
 const useStyles = makeStyles()((theme) => ({
   container: {
@@ -76,69 +73,26 @@ const CoinPage = () => {
   const [coin, setCoin] = useState(null);
   const [error, setError] = useState(null);
 
-  const { currency, symbol, user, watchlist, fetchWatchlist } = useCryptoStore();
+  const { currency, symbol, user, watchlist, toggleWatchlistCoin, watchlistBusy, watchlistReady } = useCryptoStore();
   const { classes } = useStyles();
   const { setAlert } = useCryptoStore.getState();
 
-  const fetchCoin = async () => {
-    try {
-      const data = await fetchSingleCoin(id);
-      setCoin(data);
-    } catch (err) {
-      setError("Failed to fetch coin data.");
-      console.error(err);
-    }
-  };
-
   useEffect(() => {
-    fetchCoin();
+    let active = true;
+    setCoin(null);
+    setError(null);
+    fetchSingleCoin(id).then(data => {
+      if (active) setCoin(data);
+    }).catch(() => {
+      if (active) setError("Failed to fetch coin data. Please try again later.");
+    });
+    return () => { active = false; };
   }, [id]);
 
   const isInWatchlist = watchlist.includes(id);
-
   const handleWatchlistToggle = async () => {
-    const userId = user?.id;
-    if (!userId || !coin?.id) return;
-
-    try {
-      // Get current coin_ids from watchlist row
-      const { data, error } = await supabase
-        .from("watchlist")
-        .select("coin_ids")
-        .eq("user_id", userId)
-        .single();
-
-      if (error && error.code !== "PGRST116") throw error; // ignore if row doesn't exist yet
-
-      const currentList = data?.coin_ids || [];
-
-      const updatedList = isInWatchlist
-        ? currentList.filter((cid) => cid !== coin.id)
-        : [...currentList, coin.id];
-
-      const { error: upsertError } = await supabase
-        .from("watchlist")
-        .upsert(
-          { user_id: userId, coin_ids: updatedList },
-          { onConflict: "user_id" }
-        );
-
-      if (upsertError) throw upsertError;
-
-      setAlert({
-        open: true,
-        message: `${coin.name} ${isInWatchlist ? "removed from" : "added to"} watchlist`,
-        type: isInWatchlist ? "warning" : "success",
-      });
-
-      fetchWatchlist();
-    } catch (err) {
-      console.error(err);
-      setAlert({
-        open: true,
-        message: "Error updating watchlist",
-        type: "error",
-      });
+    if (await toggleWatchlistCoin(id)) {
+      setAlert({ open: true, message: isInWatchlist ? "Removed from watchlist" : "Added to watchlist", type: "success" });
     }
   };
 
@@ -149,7 +103,7 @@ const CoinPage = () => {
     <div className={classes.container}>
       <div className={classes.sidebar}>
         <img
-          src={coin?.image.large}
+          src={coin?.image?.large}
           alt={coin?.name}
           height="160"
           width="160"
@@ -161,13 +115,7 @@ const CoinPage = () => {
         </Typography>
 
         <Typography variant="subtitle2" className={classes.description}>
-          {parse(
-            String(
-              coin?.description?.en
-                ? coin.description.en.split(". ").slice(0, 2).join(". ") + "."
-                : ""
-            )
-          )}
+          {coin?.description?.en?.replace(/<[^>]*>/g, "").split(". ").slice(0, 2).join(". ") || "No description available."}
         </Typography>
 
         <div className={classes.marketData}>
@@ -180,7 +128,7 @@ const CoinPage = () => {
             <span className={classes.value}>
               {symbol}{" "}
               {numberWithCommas(
-                coin?.market_data?.current_price[currency.toLowerCase()]
+                coin?.market_data?.current_price?.[currency.toLowerCase()] ?? "N/A"
               )}
             </span>
           </div>
@@ -189,9 +137,7 @@ const CoinPage = () => {
             <span className={classes.value}>
               {symbol}{" "}
               {numberWithCommas(
-                coin?.market_data?.market_cap[currency.toLowerCase()]
-                  .toString()
-                  .slice(0, -6)
+                Math.round((coin?.market_data?.market_cap?.[currency.toLowerCase()] ?? 0) / 1e6)
               )}{" "}
               M
             </span>
@@ -201,6 +147,7 @@ const CoinPage = () => {
             <Button
               variant="outlined"
               onClick={handleWatchlistToggle}
+              disabled={watchlistBusy || !watchlistReady}
               style={{
                 width: "100%",
                 height: "40px",

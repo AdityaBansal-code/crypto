@@ -1,11 +1,11 @@
 import axios from "axios";
 
 const BASE_URL = "https://api.coingecko.com/api/v3";
-const DEMO_API_KEY = "CG-sdEm6uZtePSVvWzTXqgNnfwa";
 
 // Create axios instance with default config
 const coinGeckoAPI = axios.create({
   baseURL: BASE_URL,
+  timeout: 15000,
 });
 
 // API functions using axios
@@ -18,7 +18,6 @@ export const fetchCoinList = async (currency = "usd") => {
         per_page: 100,
         page: 1,
         sparkline: false,
-        x_cg_demo_api_key: DEMO_API_KEY,
       },
     });
     return response.data;
@@ -32,7 +31,6 @@ export const fetchSingleCoin = async (id) => {
   try {
     const response = await coinGeckoAPI.get(`/coins/${id}`, {
       params: {
-        x_cg_demo_api_key: DEMO_API_KEY,
       },
     });
     return response.data;
@@ -48,7 +46,6 @@ export const fetchHistoricalChart = async (id, days = 365, currency = "usd") => 
       params: {
         vs_currency: currency,
         days: days,
-        x_cg_demo_api_key: DEMO_API_KEY,
       },
     });
     return response.data;
@@ -68,7 +65,6 @@ export const fetchTrendingCoins = async (currency = "usd") => {
         page: 1,
         sparkline: false,
         price_change_percentage: "24h",
-        x_cg_demo_api_key: DEMO_API_KEY,
       },
     });
     return response.data;

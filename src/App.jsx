@@ -25,17 +25,12 @@ function App() {
   const fetchWatchlist = useCryptoStore((state) => state.fetchWatchlist); 
 
   useEffect(() => {
-    const fetchSession = async () => {
-      const { data: session } = await supabase.auth.getSession();
-      setUser(session?.session?.user || null);
-      fetchWatchlist();
-    };
-
-    fetchSession();
-
+    // INITIAL_SESSION also runs on startup; no duplicate fetch or awaited auth call inside callback.
     const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      setUser(session?.user || null);
-      fetchWatchlist();
+      const user = session?.user || null;
+      const previous = useCryptoStore.getState().user;
+      setUser(user);
+      if (user && previous?.id !== user.id) setTimeout(fetchWatchlist, 0);
     });
 
     return () => listener?.subscription?.unsubscribe();

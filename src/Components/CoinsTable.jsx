@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import {
   Container,
@@ -18,9 +17,8 @@ import {
 } from "@mui/material";
 import { createTheme, ThemeProvider } from "@mui/material/styles";
 import { makeStyles } from "tss-react/mui";
-import { fetchCoinList } from "../Config/api";
 import useCryptoStore from "../Store/CryptoStore";
-import { numberWithCommas } from "./Banner/Carousel";
+import { numberWithCommas } from "../Config/format";
 
 const useStyles = makeStyles()(() => ({
   row: {
@@ -42,13 +40,13 @@ const CoinsTable = () => {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
 
-  const { currency, symbol, coins, loading, fetchCoins } = useCryptoStore();
+  const { currency, symbol, coins, loading, marketError, fetchCoins } = useCryptoStore();
   const navigate = useNavigate();
   const { classes } = useStyles();
 
   useEffect(() => {
     fetchCoins();
-  }, [currency]);
+  }, [currency, fetchCoins]);
 
   const darkTheme = createTheme({
     palette: {
@@ -94,6 +92,8 @@ const CoinsTable = () => {
           <TableContainer component={Paper}>
             {loading ? (
               <LinearProgress style={{ backgroundColor: "gold" }} />
+            ) : marketError ? (
+              <Typography role="alert" sx={{ p: 3 }}>Market data unavailable. Please try again later.</Typography>
             ) : (
               <Table aria-label="simple table">
                 <TableHead style={{ backgroundColor: "#EEBC1D" }}>
@@ -120,7 +120,7 @@ const CoinsTable = () => {
                     const profit = row.price_change_percentage_24h > 0;
                     return (
                       <TableRow
-                        key={row.name}
+                        key={row.id}
                         className={classes.row}
                         onClick={() => navigate(`/coins/${row.id}`)}
                       >
@@ -160,7 +160,7 @@ const CoinsTable = () => {
                         </TableCell>
 
                         <TableCell align="right">
-                          {symbol} {numberWithCommas(row.current_price.toFixed(2))}
+                          {symbol} {numberWithCommas(row.current_price?.toFixed(2))}
                         </TableCell>
 
                         <TableCell
@@ -171,12 +171,12 @@ const CoinsTable = () => {
                           }}
                         >
                           {profit && "+"}
-                          {row.price_change_percentage_24h.toFixed(2)}%
+                          {row.price_change_percentage_24h?.toFixed(2) ?? "N/A"}%
                         </TableCell>
 
                         <TableCell align="right">
                           {symbol}{" "}
-                          {numberWithCommas(row.market_cap.toString().slice(0, -6))}M
+                          {numberWithCommas(row.market_cap == null ? null : Math.round(row.market_cap / 1e6))}M
                         </TableCell>
                       </TableRow>
                     );

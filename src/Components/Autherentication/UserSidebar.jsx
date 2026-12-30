@@ -6,18 +6,13 @@ import { Avatar } from '@mui/material';
 import { makeStyles } from 'tss-react/mui';
 import { signOut } from '../../Config/AuthServices';
 import { useNavigate } from 'react-router-dom';
-import supabase from '../../Config/SupabaseClient';
-import { numberWithCommas } from '../Banner/Carousel';
+import { numberWithCommas } from "../../Config/format";
 import { useState } from 'react';
 
 export default function UserSidebar() {
   const [state, setState] = useState({ right: false });
-  const { user, watchlist, coins, fetchWatchlist, symbol, setAlert, setUser } = useCryptoStore();
+  const { user, watchlist, coins, toggleWatchlistCoin, watchlistBusy, watchlistReady, symbol, setAlert, setUser } = useCryptoStore();
   const navigate = useNavigate();
-
-  React.useEffect(() => {
-    if (user) fetchWatchlist();
-  }, [user, fetchWatchlist]);
 
   const toggleDrawer = (anchor, open) => (event) => {
     if (event.type === 'keydown' && (event.key === 'Tab' || event.key === 'Shift')) return;
@@ -36,42 +31,9 @@ export default function UserSidebar() {
   };
 
   const handleRemove = async (coinId) => {
-    const userId = user?.id;
-    if (!userId) return;
-  
-    try {
-      const { data, error } = await supabase
-        .from("watchlist")
-        .select("coin_ids")
-        .eq("user_id", userId)
-        .single();
-  
-      if (error || !data) return;
-  
-      const updatedList = (data.coin_ids || []).filter((id) => id !== coinId);
-  
-      await supabase
-        .from("watchlist")
-        .update({ coin_ids: updatedList })
-        .eq("user_id", userId);
-  
-      setAlert({
-        open: true,
-        message: "Removed from Watchlist",
-        type: "info",
-      });
-  
-      fetchWatchlist();
-    } catch (err) {
-      setAlert({
-        open: true,
-        message: "Failed to update watchlist",
-        type: "error",
-      });
-      console.error("Error removing coin from watchlist:", err);
-    }
+    if (await toggleWatchlistCoin(coinId)) setAlert({ open: true, message: "Removed from Watchlist", type: "info" });
   };
-  const watchlistCoins = coins.filter(coin => watchlist.includes(coin.id));
+  const watchlistCoins = watchlist.map(id => coins.find(coin => coin.id === id) || { id, name: id });
 
   const useStyles = makeStyles()(() => ({
     container: {
@@ -152,8 +114,8 @@ export default function UserSidebar() {
               cursor: 'pointer',
               backgroundColor: '#EEBC1D',
             }}
-            src={user.user_metadata.avatar_url}
-            alt={user.user_metadata.name || user.email}
+            src={user.user_metadata?.avatar_url}
+            alt={user.user_metadata?.name || user.email}
           />
           <Drawer
             anchor={anchor}
@@ -164,11 +126,11 @@ export default function UserSidebar() {
               <div className={classes.profile}>
                 <Avatar
                   className={classes.picture}
-                  src={user.user_metadata.avatar_url}
-                  alt={user.user_metadata.name || user.email}
+                  src={user.user_metadata?.avatar_url}
+                  alt={user.user_metadata?.name || user.email}
                 />
                 <span className={classes.name}>
-                  {user.user_metadata.name || user.email}
+                  {user.user_metadata?.name || user.email}
                 </span>
 
                 <div className={classes.watchlist}>
@@ -190,11 +152,11 @@ export default function UserSidebar() {
                             setState({ right: false });
                           }}
                         >
-                          {coin.name} - {symbol}{" "}
-                          {numberWithCommas(coin.current_price.toFixed(2))}
+                          {coin.name}{Number.isFinite(coin.current_price) ? ` - ${symbol} ${numberWithCommas(coin.current_price.toFixed(2))}` : ""}
                         </span>
                         <Button
                           onClick={() => handleRemove(coin.id)}
+                          disabled={watchlistBusy || !watchlistReady}
                           style={{
                             marginLeft: 10,
                             

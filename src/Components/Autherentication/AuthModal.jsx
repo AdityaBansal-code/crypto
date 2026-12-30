@@ -6,7 +6,6 @@ import {
   Tabs,
   Tab,
   Typography,
-  useTheme,
 } from '@mui/material';
 import Login from './Login';
 import Signup from './Signup';
@@ -16,7 +15,7 @@ const modalStyle = {
   top: '50%',
   left: '50%',
   transform: 'translate(-50%, -50%)',
-  width: 380,
+  width: "min(380px, calc(100vw - 24px))",
   bgcolor: '#1e1e1e',
   borderRadius: '16px',
   boxShadow: 24,
@@ -53,7 +52,6 @@ function CustomTabPanel({ children, value, index, ...other }) {
 export default function AuthModal() {
   const [open, setOpen] = React.useState(false);
   const [value, setValue] = React.useState(0);
-  const theme = useTheme();
 
   const handleOpen = () => setOpen(true);
   const handleClose = () => setOpen(false);

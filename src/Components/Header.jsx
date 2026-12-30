@@ -14,7 +14,7 @@ import UserSidebar from './Autherentication/UserSidebar';
 
 
 
-const useStyles = makeStyles()((theme) => {
+const useStyles = makeStyles()(() => {
   return {
     title: {
     flex: 1,
@@ -34,8 +34,7 @@ const Header = () => {
 
   const {classes} = useStyles();
   const navigate = useNavigate();
-  const { currency, setCurrency, symbol, user } = useCryptoStore();
-  console.log(currency);
+  const { currency, setCurrency, user } = useCryptoStore();
   const darkTheme = createTheme({
     palette: {
       mode: 'dark',

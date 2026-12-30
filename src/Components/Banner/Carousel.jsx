@@ -3,9 +3,10 @@ import { makeStyles } from "tss-react/mui";
 import { fetchTrendingCoins } from "../../Config/api";
 import useCryptoStore from "../../Store/CryptoStore";
 import AliceCarousel from "react-alice-carousel";
+import { numberWithCommas } from "../../Config/format";
 import { Link } from "react-router-dom";
 
-const useStyles = makeStyles()((theme) => {
+const useStyles = makeStyles()(() => {
   return {
     carousel: {
       height: "150px", // smaller height
@@ -33,10 +34,6 @@ const useStyles = makeStyles()((theme) => {
   };
 });
 
-export const numberWithCommas = (x) => {
-  return x.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-};
-
 const Carousel = () => {
   const [trending, setTrending] = useState([]);
   const { classes } = useStyles();
@@ -44,13 +41,13 @@ const Carousel = () => {
   const { currency } = useCryptoStore();
   const { symbol } = useCryptoStore();
 
-  const getTrendingCoins = async () => {
-    const data = await fetchTrendingCoins(currency);
-    setTrending(data);
-  };
-
   useEffect(() => {
-    getTrendingCoins();
+    let active = true;
+    setTrending([]);
+    fetchTrendingCoins(currency).then(data => {
+      if (active) setTrending(data);
+    }).catch(() => {});
+    return () => { active = false; };
   }, [currency]);
 
   const items = trending.map((coin) => {
@@ -79,12 +76,12 @@ const Carousel = () => {
             }}
           >
             {profit && "+"}
-            {coin?.price_change_percentage_24h.toFixed(2)}%
+            {coin?.price_change_percentage_24h?.toFixed(2) ?? "N/A"}%
           </span>
         </span>
         <span style={{ fontSize: 14, fontWeight: 500 }}>
           {symbol}
-          {numberWithCommas(coin?.current_price.toFixed(2))}
+          {numberWithCommas(coin?.current_price?.toFixed(2))}
         </span>
       </Link>
     );

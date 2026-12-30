@@ -32,18 +32,20 @@ ChartJS.register(
 
 const CoinInfo = ({ coin }) => {
   const [historicalData, setHistoricalData] = useState();
+  const [error, setError] = useState(false);
   const [days, setDays] = useState(1);
 
   const { currency } = useCryptoStore();
 
-  const fetchHistoricalData = async () => {
-    const data = await fetchHistoricalChart(coin.id, days, currency);
-    setHistoricalData(data.prices);
-  };
-
   useEffect(() => {
-    fetchHistoricalData();
-  }, [currency, days]);
+    let active = true;
+    setHistoricalData(undefined);
+    setError(false);
+    fetchHistoricalChart(coin.id, days, currency).then(data => {
+      if (active) setHistoricalData(data.prices);
+    }).catch(() => { if (active) setError(true); });
+    return () => { active = false; };
+  }, [coin.id, currency, days]);
 
   const darkTheme = createTheme({
     palette: {
@@ -77,7 +79,7 @@ const CoinInfo = ({ coin }) => {
   return (
     <ThemeProvider theme={darkTheme}>
       <div className={classes.container}>
-        {!historicalData ? (
+        {error ? <p role="alert">Chart temporarily unavailable. Try again later.</p> : !historicalData ? (
           <CircularProgress style={{ color: "gold" }} size={250} thickness={1} />
         ) : (
           <>

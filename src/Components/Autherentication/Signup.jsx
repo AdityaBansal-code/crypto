@@ -8,7 +8,7 @@ const Signup = ({ handleClose }) => {
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
-  const { setAlert, setUser } = useCryptoStore();
+  const { setAlert } = useCryptoStore();
 
   const handleSubmit = async () => {
     if (!email || !password || !confirmPassword) {
@@ -29,10 +29,9 @@ const Signup = ({ handleClose }) => {
 
     try {
       const result = await signUpWithEmailPassword(email, password);
-      setUser(result.user);
       setAlert({
         open: true,
-        message: `Sign Up Successful. Welcome ${result.user.email}`,
+        message: result.session ? "Sign up successful." : "Check your email to confirm your account.",
         type: "success",
       });
       handleClose();
